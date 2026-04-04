@@ -1,28 +1,27 @@
 const JWT = require("jsonwebtoken");
-require('dotenv').config();
-const secret = process.env.jwtsecretkey;
+require("dotenv").config();
+const secret = process.env.JWT_SECRET || process.env.jwtsecretkey;
 
-function createTokenForUser(user){
-    const payload = {
-        _id: user._id,
-        // email: user.email,
-        user: user,
-    };
-    const options = {
-        expiresIn: '1h'
-    };
-    const token = JWT.sign(payload, secret, options);
+function createTokenForUser(user) {
+  const payload = {
+    _id: user._id,
+    // email: user.email,
+    user: user,
+  };
+  const options = {
+    expiresIn: "1h",
+  };
+  const token = JWT.sign(payload, secret, options);
 
-    // const token = JWT.sign(payload, secret);
-    return token;
+  return token;
 }
 
-function validateToken(token){
-    const payload = JWT.verify(token, secret);
-    return payload;
+function validateToken(token) {
+  const payload = JWT.verify(token, secret);
+  return payload;
 }
 
 module.exports = {
-    createTokenForUser,
-    validateToken,
+  createTokenForUser,
+  validateToken,
 };

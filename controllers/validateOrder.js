@@ -8,7 +8,7 @@ const Product = require("../models/product");
 
 async function validateOrder(req, res) {
   try {
-    const { shopId } = req.params;   // ⬅️ NOW COMING FROM URL
+    const { shopId } = req.params; // ⬅️ NOW COMING FROM URL
 
     const {
       razorpay_order_id,
@@ -18,8 +18,33 @@ async function validateOrder(req, res) {
       userId,
       totalPrice,
       email,
-      name
+      name,
+      paymentMethod,
+      payementMethod,
     } = req.body;
+
+    if (!cartItems || !Array.isArray(cartItems) || cartItems.length === 0) {
+      return res.status(400).json({ msg: "Cart is empty" });
+    }
+
+    if (!totalPrice) {
+      return res.status(400).json({ msg: "Total price is required" });
+    }
+
+    if (!userId) {
+      return res.status(400).json({ msg: "User ID is required" });
+    }
+
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+      return res
+        .status(400)
+        .json({ msg: "Payment validation fields are missing" });
+    }
+
+    const rawPaymentMethod = paymentMethod || payementMethod || "card";
+    const methodMap = { cash: "CASH", card: "CARD", upi: "UPI" };
+    const schemaMethod =
+      methodMap[String(rawPaymentMethod).toLowerCase()] || "CARD";
 
     // ---------------------------
     // Signature validation (unchanged)
@@ -42,7 +67,7 @@ async function validateOrder(req, res) {
     const latestOrder = await Order.findOne(
       { orderNo: new RegExp(`^${year}${month}`) },
       {},
-      { sort: { orderNo: -1 } }
+      { sort: { orderNo: -1 } },
     );
 
     let nextOrderNumber = 1;
@@ -69,11 +94,12 @@ async function validateOrder(req, res) {
       orderNo,
       orderId: razorpay_order_id,
       userId,
-      shopId,                       // ⬅️ NEW FIELD
+      shopId, // ⬅️ NEW FIELD
       items: orderItems,
       totalPrice,
       transactionId: razorpay_payment_id,
       orderStatus: "PLACED",
+      payementMethod: schemaMethod,
     });
 
     await newOrder.save();
@@ -87,7 +113,7 @@ async function validateOrder(req, res) {
 
       const inv = await InventoryItem.findOne({
         shopId,
-        productId: product._id
+        productId: product._id,
       });
 
       if (inv) {
@@ -104,7 +130,7 @@ async function validateOrder(req, res) {
         refType: "ORDER",
         quantity: item.quantity,
         createdBy: userId,
-        note: `Order ${orderNo} - ${item.quantity} sold`
+        note: `Order ${orderNo} - ${item.quantity} sold`,
       });
     }
 
@@ -124,7 +150,7 @@ async function validateOrder(req, res) {
                 <td style="padding: 10px; border-bottom: 1px solid #eeeeee;">${item.prodName}</td>
                 <td style="padding: 10px; border-bottom: 1px solid #eeeeee; text-align: center;">${item.quantity}</td>
             </tr>
-        `
+        `,
       )
       .join("");
 
@@ -179,7 +205,13 @@ async function validateOrder(req, res) {
         </html>
     `;
 
-    sendmail(email, subject, htmlContent);
+    if (email) {
+      try {
+        sendmail(email, subject, htmlContent);
+      } catch (mailErr) {
+        console.error("Order confirmation email failed:", mailErr);
+      }
+    }
 
     res.json({
       message: "success",
@@ -187,7 +219,6 @@ async function validateOrder(req, res) {
       orderNo,
       paymentId: razorpay_payment_id,
     });
-
   } catch (err) {
     console.error("Error processing order:", err);
     return res.status(500).json({ msg: "Internal server error" });

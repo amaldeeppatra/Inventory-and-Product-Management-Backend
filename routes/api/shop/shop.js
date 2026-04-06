@@ -1,11 +1,12 @@
-require('dotenv').config();
-const express = require('express');
-const Shop = require('../../../models/shop');
+require("dotenv").config();
+const express = require("express");
+const Shop = require("../../../models/shop");
+const User = require("../../../models/user");
 const router = express.Router();
 
-router.post('/new', async (req, res) => {
-    try {
-    const { name, code, address } = req.body;
+router.post("/new", async (req, res) => {
+  try {
+    const { name, code, address, initialProducts } = req.body;
 
     if (!name || !code || !address) {
       return res.status(400).json({ message: "All fields are required." });
@@ -18,9 +19,26 @@ router.post('/new', async (req, res) => {
 
     const shop = await Shop.create({ name, code, address });
 
+    // Initialize inventory with selected products
+    if (initialProducts && Array.isArray(initialProducts)) {
+      const InventoryItem = require("../../../models/inventoryItem");
+      const Product = require("../../../models/product");
+
+      for (const prodId of initialProducts) {
+        const product = await Product.findOne({ prodId });
+        if (product) {
+          await InventoryItem.create({
+            shopId: shop._id,
+            productId: product._id,
+            onHand: 0,
+          });
+        }
+      }
+    }
+
     res.status(201).json({
       message: "Shop created successfully.",
-      shop
+      shop,
     });
   } catch (error) {
     res.status(500).json({ message: "Error creating shop", error });
@@ -28,14 +46,10 @@ router.post('/new', async (req, res) => {
 });
 
 router.patch("/update/:id", async (req, res) => {
-    try {
+  try {
     const shopId = req.params.id;
 
-    const shop = await Shop.findByIdAndUpdate(
-      shopId,
-      req.body,
-      { new: true }
-    );
+    const shop = await Shop.findByIdAndUpdate(shopId, req.body, { new: true });
 
     if (!shop) {
       return res.status(404).json({ message: "Shop not found" });
@@ -43,7 +57,7 @@ router.patch("/update/:id", async (req, res) => {
 
     res.status(200).json({
       message: "Shop updated successfully",
-      shop
+      shop,
     });
   } catch (error) {
     res.status(500).json({ message: "Error updating shop", error });
@@ -51,7 +65,7 @@ router.patch("/update/:id", async (req, res) => {
 });
 
 router.delete("/delete/:id", async (req, res) => {
-    try {
+  try {
     const shopId = req.params.id;
 
     const shop = await Shop.findById(shopId);
@@ -63,8 +77,54 @@ router.delete("/delete/:id", async (req, res) => {
     await shop.save();
 
     res.status(200).json({
-      message: "Shop deleted (deactivated) successfully",
-      shop
+      message: "Shop deactivated successfully",
+      shop,
+    });
+  } catch (error) {
+    res.status(500).json({ message: "Error deactivating shop", error });
+  }
+});
+
+router.patch("/activate/:id", async (req, res) => {
+  try {
+    const shopId = req.params.id;
+
+    const shop = await Shop.findById(shopId);
+    if (!shop) {
+      return res.status(404).json({ message: "Shop not found" });
+    }
+
+    shop.isActive = true; // Activate shop
+    await shop.save();
+
+    res.status(200).json({
+      message: "Shop activated successfully",
+      shop,
+    });
+  } catch (error) {
+    res.status(500).json({ message: "Error activating shop", error });
+  }
+});
+
+router.delete("/hard-delete/:id", async (req, res) => {
+  try {
+    const shopId = req.params.id;
+
+    const shop = await Shop.findByIdAndDelete(shopId);
+    if (!shop) {
+      return res.status(404).json({ message: "Shop not found" });
+    }
+
+    // Convert all sellers associated with this shop to customers
+    await User.updateMany(
+      { shopId: shopId, role: "SELLER" },
+      { $set: { role: "CUSTOMER", shopId: null } },
+    );
+
+    res.status(200).json({
+      message:
+        "Shop deleted permanently and associated sellers converted to customers",
+      shop,
     });
   } catch (error) {
     res.status(500).json({ message: "Error deleting shop", error });
@@ -72,7 +132,7 @@ router.delete("/delete/:id", async (req, res) => {
 });
 
 router.get("/all", async (req, res) => {
-    try {
+  try {
     const shops = await Shop.find().sort({ createdAt: -1 });
 
     res.status(200).json({ shops });
@@ -82,8 +142,10 @@ router.get("/all", async (req, res) => {
 });
 
 router.get("/active", async (req, res) => {
-    try {
-    const shops = await Shop.find({ isActive: true }).select("name code address");
+  try {
+    const shops = await Shop.find({ isActive: true }).select(
+      "name code address",
+    );
 
     res.status(200).json({ shops });
   } catch (error) {
@@ -92,7 +154,7 @@ router.get("/active", async (req, res) => {
 });
 
 router.get("/:id", async (req, res) => {
-    try {
+  try {
     const shop = await Shop.findById(req.params.id);
 
     if (!shop) {

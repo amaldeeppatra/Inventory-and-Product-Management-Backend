@@ -20,7 +20,7 @@ async function validateOrder(req, res) {
       email,
       name,
       paymentMethod,
-      payementMethod,
+      // payementMethod,
     } = req.body;
 
     if (!cartItems || !Array.isArray(cartItems) || cartItems.length === 0) {
@@ -99,7 +99,7 @@ async function validateOrder(req, res) {
       totalPrice,
       transactionId: razorpay_payment_id,
       orderStatus: "PLACED",
-      payementMethod: schemaMethod,
+      paymentMethod: schemaMethod,
     });
 
     await newOrder.save();

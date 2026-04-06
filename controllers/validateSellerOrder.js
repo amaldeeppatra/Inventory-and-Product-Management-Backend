@@ -64,7 +64,6 @@ async function validateSellerOrder(req, res) {
       cartItems,
       totalPrice,
       paymentMethod,
-      payementMethod,
       orderRef,
       cashTendered,
       changeReturned,
@@ -79,13 +78,13 @@ async function validateSellerOrder(req, res) {
       return res.status(400).json({ message: "missing_total" });
     }
 
-    const rawPaymentMethod = paymentMethod || payementMethod;
-    if (!rawPaymentMethod) {
+    // const rawPaymentMethod = paymentMethod;
+    if (!paymentMethod) {
       return res.status(400).json({ message: "missing_payment_method" });
     }
 
     const methodMap = { cash: "CASH", card: "CARD", upi: "UPI" };
-    const schemaMethod = methodMap[String(rawPaymentMethod).toLowerCase()];
+    const schemaMethod = methodMap[String(paymentMethod).toLowerCase()];
     if (!schemaMethod) {
       return res.status(400).json({ message: "invalid_payment_method" });
     }
@@ -127,7 +126,7 @@ async function validateSellerOrder(req, res) {
       items,
       totalPrice: parseFloat(totalPrice),
       orderStatus: "COMPLETED",
-      payementMethod: schemaMethod,
+      paymentMethod: schemaMethod,
       transactionId,
     });
 

@@ -19,7 +19,7 @@ const orderSchema = new Schema(
     },
     userId: {
       type: Schema.Types.ObjectId,
-      ref: 'user',
+      ref: "user",
       required: true,
     },
     shopId: { type: Schema.Types.ObjectId, ref: "shop", required: true },
@@ -50,7 +50,7 @@ const orderSchema = new Schema(
       default: "PLACED",
       enum: ["PLACED", "COMPLETED"],
     },
-    payementMethod: {
+    paymentMethod: {
       type: String,
       required: true,
       enum: ["CASH", "CARD", "UPI"],
@@ -60,7 +60,7 @@ const orderSchema = new Schema(
       default: null,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 const Order = mongoose.models.order || mongoose.model("order", orderSchema);

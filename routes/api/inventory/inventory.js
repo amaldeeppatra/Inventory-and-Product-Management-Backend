@@ -1,10 +1,24 @@
 const express = require("express");
 const router = express.Router();
-const { createInventoryItem } = require("../../../controllers/inventory/inventoryController");
+const {
+  createInventoryItem,
+  addProductToInventory,
+  updateInventoryStock,
+  removeProductFromInventory,
+} = require("../../../controllers/inventory/inventoryController");
 const { updateStock } = require("../../../utils/updateStock");
-const { getInventoryForShop, getInventoryForProduct } = require("../../../controllers/inventory/getInventoryController");
+const {
+  getInventoryForShop,
+  getInventoryForProduct,
+} = require("../../../controllers/inventory/getInventoryController");
 
 router.post("/:shopId/create", createInventoryItem);
+
+router.post("/add", addProductToInventory);
+
+router.put("/update/:id", updateInventoryStock);
+
+router.delete("/remove/:id", removeProductFromInventory);
 
 router.patch("/:shopId/update/:prodId", updateStock);
 
